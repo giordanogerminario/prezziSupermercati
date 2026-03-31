@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Tracker Prezzi">
+  <title>Tracker Prezzi Supermercati</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f5; color: #1a1a1a; }
+    .app { max-width: 600px; margin: 0 auto; padding: 1rem; padding-bottom: 2rem; }
+    h1 { font-size: 20px; font-weight: 600; margin-bottom: 2px; }
+    .subtitle { font-size: 13px; color: #888; margin-bottom: 1.25rem; }
+    .tabs { display: flex; gap: 2px; margin-bottom: 1.25rem; background: #e8e8e8; border-radius: 10px; padding: 3px; }
+    .tab { flex: 1; padding: 7px 4px; font-size: 13px; cursor: pointer; border: none; background: none; color: #666; border-radius: 8px; font-weight: 500; }
+    .tab.active { background: #fff; color: #1a1a1a; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+    .section { display: none; }
+    .section.active { display: block; }
+    .card { background: #fff; border: 1px solid #e8e8e8; border-radius: 12px; padding: 1rem 1.1rem; margin-bottom: 1rem; }
+    label { font-size: 13px; color: #666; display: block; margin-bottom: 4px; margin-top: 12px; }
+    label:first-child { margin-top: 0; }
+    input[type=text], input[type=number], input[type=date], select, textarea {
+      width: 100%; padding: 9px 11px; font-size: 15px; border: 1px solid #ddd;
+      border-radius: 8px; background: #fff; color: #1a1a1a; appearance: none; -webkit-appearance: none;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: #555; }
+    input[readonly] { background: #f5f5f5; color: #888; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-primary { width: 100%; margin-top: 1rem; padding: 12px; font-size: 15px; font-weight: 600;
+      background: #1a1a1a; color: #fff; border: none; border-radius: 10px; cursor: pointer; }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary:active { opacity: 0.8; }
+    .msg { font-size: 13px; padding: 9px 12px; border-radius: 8px; margin-top: 8px; display: none; }
+    .msg.ok { background: #eaf3de; color: #3b6d11; display: block; }
+    .msg.err { background: #fcebeb; color: #a32d2d; display: block; }
+    .filter-row { display: flex; gap: 8px; margin-bottom: 1rem; }
+    .filter-row select { flex: 1; }
+    .prodotto-card { background: #fff; border: 1px solid #e8e8e8; border-radius: 12px; padding: 1rem 1.1rem; margin-bottom: 1rem; }
+    .prodotto-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+    .prodotto-nome { font-weight: 600; font-size: 16px; }
+    .badge { font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 500; }
+    .badge-offerta { background: #eaf3de; color: #3b6d11; }
+    .badge-standard { background: #f0f0f0; color: #666; }
+    .badge-volantino { background: #faeeda; color: #854f0b; }
+    .badge-sottocosto { background: #fcebeb; color: #a32d2d; }
+    .badge-fidelity { background: #eeedfe; color: #534ab7; }
+    .price-min { font-size: 26px; font-weight: 700; }
+    .price-label { font-size: 13px; color: #888; }
+    .stat-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 12px 0; }
+    .stat { background: #f5f5f5; border-radius: 8px; padding: 8px 10px; }
+    .stat-val { font-size: 15px; font-weight: 600; }
+    .stat-lbl { font-size: 11px; color: #888; margin-top: 2px; }
+    .chart-wrap { position: relative; width: 100%; height: 200px; margin-top: 12px; }
+    .storia-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; padding: 8px 0; border-bottom: 1px solid #f0f0f0; }
+    .storia-row:last-child { border-bottom: none; }
+    .storia-info { display: flex; align-items: center; gap: 6px; }
+    .empty { text-align: center; color: #888; font-size: 14px; padding: 2rem 0; }
+    .loading { text-align: center; color: #888; font-size: 14px; padding: 1.5rem 0; }
+    .ai-textarea { min-height: 110px; font-size: 14px; resize: vertical; }
+    .new-item-row { display: flex; gap: 8px; margin-top: 10px; }
+    .new-item-row input { flex: 1; }
+    .btn-sm { padding: 9px 14px; font-size: 13px; font-weight: 500; background: #1a1a1a; color: #fff; border: none; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+    .legend { display: flex; gap: 10px; flex-wrap: wrap; margin: 8px 0 12px; font-size: 11px; color: #888; }
+    .legend-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 3px; }
+    .section-title { font-size: 13px; font-weight: 600; margin-bottom: 10px; color: #444; }
+    .item-row { font-size: 13px; padding: 6px 0; border-bottom: 1px solid #f0f0f0; }
+    .item-row:last-child { border-bottom: none; }
+    .ai-preview-item { padding: 8px 0; border-bottom: 1px solid #f0f0f0; }
+    .ai-preview-item:last-of-type { border-bottom: none; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #111; color: #f0f0f0; }
+      .card, .prodotto-card { background: #1e1e1e; border-color: #333; }
+      .tabs { background: #2a2a2a; }
+      .tab.active { background: #3a3a3a; color: #f0f0f0; }
+      input[type=text], input[type=number], input[type=date], select, textarea { background: #2a2a2a; border-color: #444; color: #f0f0f0; }
+      input[readonly] { background: #222; color: #666; }
+      .stat { background: #2a2a2a; }
+      .storia-row { border-color: #2a2a2a; }
+      .item-row { border-color: #2a2a2a; }
+      .ai-preview-item { border-color: #2a2a2a; }
+      .badge-standard { background: #2a2a2a; color: #aaa; }
+      .btn-primary, .btn-sm { background: #f0f0f0; color: #111; }
+      .f0f0f0-bg { background: #2a2a2a; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div style="margin-bottom: 1.1rem;">
+    <h1>🛒 Tracker Prezzi</h1>
+    <div class="subtitle">Storico prezzi supermercati</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('inserisci', this)">Inserisci</button>
+    <button class="tab" onclick="switchTab('storico', this)">Storico</button>
+    <button class="tab" onclick="switchTab('ai', this)">Testo AI</button>
+    <button class="tab" onclick="switchTab('gestisci', this)">Gestisci</button>
+  </div>
+
+  <!-- INSERISCI -->
+  <div class="section active" id="tab-inserisci">
+    <div class="card">
+      <label>Data</label>
+      <input type="date" id="f-data">
+      <label>Supermercato</label>
+      <select id="f-super"><option value="">Caricamento...</option></select>
+      <label>Prodotto</label>
+      <select id="f-prodotto"><option value="">Caricamento...</option></select>
+      <div class="row2">
+        <div>
+          <label>Formato</label>
+          <input type="number" id="f-formato" placeholder="es. 1.5" step="0.01" min="0">
+        </div>
+        <div>
+          <label>Unità</label>
+          <select id="f-unita">
+            <option value="L">L (litri)</option>
+            <option value="kg">kg</option>
+            <option value="g">g</option>
+            <option value="pz">pz</option>
+            <option value="ml">ml</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2">
+        <div>
+          <label>Prezzo totale (€)</label>
+          <input type="number" id="f-prezzo-tot" placeholder="es. 0.49" step="0.001" min="0">
+        </div>
+        <div>
+          <label>€ / unità (auto)</label>
+          <input type="number" id="f-prezzo-unit" placeholder="calcolato" step="0.001" readonly>
+        </div>
+      </div>
+      <label>Tipo</label>
+      <select id="f-tipo">
+        <option value="Standard">Standard</option>
+        <option value="Offerta">Offerta</option>
+        <option value="Volantino">Volantino</option>
+        <option value="Sottocosto">Sottocosto</option>
+        <option value="Fidelity">Fidelity card</option>
+      </select>
+      <label>Note (opzionale)</label>
+      <input type="text" id="f-note" placeholder="es. scade domani, ultima confezione...">
+      <button class="btn-primary" id="btn-salva" onclick="salvaPrezzo()">Salva prezzo</button>
+      <div class="msg" id="msg-inserisci"></div>
+    </div>
+  </div>
+
+  <!-- STORICO -->
+  <div class="section" id="tab-storico">
+    <div class="filter-row">
+      <select id="fil-prodotto" onchange="caricaStorico()"><option value="">Tutti i prodotti</option></select>
+      <select id="fil-super" onchange="caricaStorico()"><option value="">Tutti i super</option></select>
+    </div>
+    <div id="storico-container"><div class="empty">Seleziona un prodotto</div></div>
+  </div>
+
+  <!-- AI -->
+  <div class="section" id="tab-ai">
+    <div class="card">
+      <div class="section-title">Inserimento da testo libero</div>
+      <p style="font-size:13px;color:#888;margin-bottom:12px;">Incolla appunti, foto di volantini trascritte o elenchi non strutturati. L'AI estrae i dati e li mostra per conferma prima di inserirli.</p>
+      <label>Testo da elaborare</label>
+      <textarea class="ai-textarea" id="ai-testo" placeholder="es. Oggi al Lidl: acqua Levissima 2L a 0.59€, pasta Barilla 500g a 0.89€ in offerta..."></textarea>
+      <label>Data di riferimento</label>
+      <input type="date" id="ai-data">
+      <button class="btn-primary" id="btn-ai" onclick="elaboraAI()">Elabora con AI</button>
+      <div class="msg" id="msg-ai"></div>
+      <div id="ai-preview" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <!-- GESTISCI -->
+  <div class="section" id="tab-gestisci">
+    <div class="card">
+      <div class="section-title">Supermercati</div>
+      <div id="lista-super"></div>
+      <div class="new-item-row">
+        <input type="text" id="new-super" placeholder="Nuovo supermercato...">
+        <button class="btn-sm" onclick="aggiungiSuper()">Aggiungi</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title">Prodotti</div>
+      <div id="lista-prodotti"></div>
+      <div class="new-item-row">
+        <input type="text" id="new-prodotto" placeholder="Nome prodotto...">
+        <input type="text" id="new-categoria" placeholder="Categoria..." style="max-width:110px;">
+        <button class="btn-sm" onclick="aggiungiProdotto()">Aggiungi</button>
+      </div>
+    </div>
+    <div class="msg" id="msg-gestisci"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const SUPA_URL = 'https://cletyvuqobmwtoyctfmp.supabase.co';
+const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNsZXR5dnVxb2Jtd3RveWN0Zm1wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5NjE3MTksImV4cCI6MjA5MDUzNzcxOX0.Cf6gpXlLN2MyRnAlweeJrOdSHhSkZw4qrMH_PARabhI';
+const headers = { 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' };
+
+let supermercati = [], prodotti = [], chartsMap = {};
+
+async function supa(path, opts = {}) {
+  const r = await fetch(SUPA_URL + '/rest/v1/' + path, { headers: { ...headers, ...(opts.headers || {}) }, ...opts });
+  if (!r.ok) { const t = await r.text(); throw new Error(t); }
+  const ct = r.headers.get('content-type') || '';
+  return ct.includes('json') ? r.json() : null;
+}
+
+async function init() {
+  document.getElementById('f-data').value = today();
+  document.getElementById('ai-data').value = today();
+  await caricaListe();
+  setupPrezzoAuto();
+}
+
+function today() { return new Date().toISOString().split('T')[0]; }
+
+async function caricaListe() {
+  supermercati = await supa('supermercati?select=id,nome&order=nome');
+  prodotti = await supa('prodotti?select=id,nome,categoria&order=nome');
+  const optsS = '<option value="">Seleziona supermercato</option>' + supermercati.map(s => `<option value="${s.id}">${s.nome}</option>`).join('');
+  const optsP = '<option value="">Seleziona prodotto</option>' + prodotti.map(p => `<option value="${p.id}">${p.nome}${p.categoria ? ' (' + p.categoria + ')' : ''}</option>`).join('');
+  const filS = '<option value="">Tutti i supermercati</option>' + supermercati.map(s => `<option value="${s.id}">${s.nome}</option>`).join('');
+  const filP = '<option value="">Tutti i prodotti</option>' + prodotti.map(p => `<option value="${p.id}">${p.nome}</option>`).join('');
+  document.getElementById('f-super').innerHTML = optsS;
+  document.getElementById('f-prodotto').innerHTML = optsP;
+  document.getElementById('fil-super').innerHTML = filS;
+  document.getElementById('fil-prodotto').innerHTML = filP;
+  document.getElementById('lista-super').innerHTML = supermercati.map(s => `<div class="item-row">${s.nome}</div>`).join('') || '<div class="item-row" style="color:#888">Nessuno</div>';
+  document.getElementById('lista-prodotti').innerHTML = prodotti.map(p => `<div class="item-row">${p.nome}${p.categoria ? ' <span style="color:#888">· ' + p.categoria + '</span>' : ''}</div>`).join('') || '<div class="item-row" style="color:#888">Nessuno</div>';
+}
+
+function setupPrezzoAuto() {
+  const tot = document.getElementById('f-prezzo-tot');
+  const fmt = document.getElementById('f-formato');
+  const unit = document.getElementById('f-prezzo-unit');
+  function calc() {
+    const t = parseFloat(tot.value), f = parseFloat(fmt.value);
+    unit.value = (t > 0 && f > 0) ? (t / f).toFixed(3) : '';
+  }
+  tot.addEventListener('input', calc);
+  fmt.addEventListener('input', calc);
+}
+
+async function salvaPrezzo() {
+  const btn = document.getElementById('btn-salva');
+  const msg = document.getElementById('msg-inserisci');
+  msg.className = 'msg';
+  const data = document.getElementById('f-data').value;
+  const sid = parseInt(document.getElementById('f-super').value);
+  const pid = parseInt(document.getElementById('f-prodotto').value);
+  const formato = parseFloat(document.getElementById('f-formato').value);
+  const unita = document.getElementById('f-unita').value;
+  const prezzoTot = parseFloat(document.getElementById('f-prezzo-tot').value);
+  const tipo = document.getElementById('f-tipo').value;
+  const note = document.getElementById('f-note').value;
+  if (!data || !sid || !pid || !formato || !prezzoTot) {
+    msg.textContent = 'Compila tutti i campi obbligatori.'; msg.className = 'msg err'; return;
+  }
+  btn.disabled = true; btn.textContent = 'Salvataggio...';
+  try {
+    await supa('prezzi', { method: 'POST', body: JSON.stringify({ data, supermercato_id: sid, prodotto_id: pid, formato, unita, prezzo_unitario: parseFloat((prezzoTot / formato).toFixed(4)), tipo, note: note || null }) });
+    msg.textContent = '✓ Prezzo salvato!'; msg.className = 'msg ok';
+    document.getElementById('f-note').value = '';
+    document.getElementById('f-prezzo-tot').value = '';
+    document.getElementById('f-prezzo-unit').value = '';
+  } catch(e) { msg.textContent = 'Errore: ' + e.message; msg.className = 'msg err'; }
+  btn.disabled = false; btn.textContent = 'Salva prezzo';
+}
+
+async function caricaStorico() {
+  const pid = document.getElementById('fil-prodotto').value;
+  const sid = document.getElementById('fil-super').value;
+  const cont = document.getElementById('storico-container');
+  if (!pid) { cont.innerHTML = '<div class="empty">Seleziona un prodotto</div>'; return; }
+  cont.innerHTML = '<div class="loading">Caricamento...</div>';
+  Object.values(chartsMap).forEach(c => c.destroy()); chartsMap = {};
+  let q = `prezzi?select=*,supermercati(nome),prodotti(nome,categoria)&prodotto_id=eq.${pid}&order=data.asc`;
+  if (sid) q += `&supermercato_id=eq.${sid}`;
+  const rows = await supa(q);
+  if (!rows.length) { cont.innerHTML = '<div class="empty">Nessun dato trovato</div>'; return; }
+
+  const prodNome = rows[0].prodotti.nome;
+  const unita = rows[0].unita;
+  const prezzi = rows.map(r => r.prezzo_unitario);
+  const minP = Math.min(...prezzi), maxP = Math.max(...prezzi), avgP = prezzi.reduce((a,b)=>a+b,0)/prezzi.length;
+  const ultimaOfferta = [...rows].reverse().find(r => r.tipo === 'Offerta');
+  const colori = { 'Standard': '#3266ad', 'Offerta': '#3B6D11', 'Volantino': '#BA7517', 'Sottocosto': '#A32D2D', 'Fidelity': '#534AB7' };
+  const pointColors = rows.map(r => colori[r.tipo] || '#888');
+
+  function badgeClass(tipo) {
+    const m = { 'Offerta':'badge-offerta','Volantino':'badge-volantino','Sottocosto':'badge-sottocosto','Fidelity':'badge-fidelity' };
+    return m[tipo] || 'badge-standard';
+  }
+
+  cont.innerHTML = `
+    <div class="prodotto-card">
+      <div class="prodotto-header">
+        <div class="prodotto-nome">${prodNome}</div>
+        ${ultimaOfferta ? `<span class="badge badge-offerta">Offerta attiva</span>` : ''}
+      </div>
+      <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:4px;">
+        <span class="price-min">€${minP.toFixed(3)}</span>
+        <span class="price-label">/ ${unita} — minimo storico</span>
+      </div>
+      <div class="stat-row">
+        <div class="stat"><div class="stat-val">€${avgP.toFixed(3)}</div><div class="stat-lbl">media</div></div>
+        <div class="stat"><div class="stat-val">€${maxP.toFixed(3)}</div><div class="stat-lbl">massimo</div></div>
+        <div class="stat"><div class="stat-val">${rows.length}</div><div class="stat-lbl">rilevazioni</div></div>
+      </div>
+      <div class="chart-wrap"><canvas id="chart-storico"></canvas></div>
+      <div class="legend">
+        ${Object.entries(colori).map(([k,v])=>`<span><span class="legend-dot" style="background:${v}"></span>${k}</span>`).join('')}
+      </div>
+      <div class="section-title" style="margin-bottom:6px;">Ultime rilevazioni</div>
+      ${[...rows].reverse().slice(0,10).map(r=>`
+        <div class="storia-row">
+          <div>
+            <div style="font-weight:500">${r.supermercati.nome}</div>
+            <div style="font-size:12px;color:#888">${r.data}${r.note ? ' · ' + r.note : ''}</div>
+          </div>
+          <div class="storia-info">
+            <span class="badge ${badgeClass(r.tipo)}">${r.tipo}</span>
+            <strong>€${parseFloat(r.prezzo_unitario).toFixed(3)}/${unita}</strong>
+          </div>
+        </div>`).join('')}
+    </div>`;
+
+  chartsMap['storico'] = new Chart(document.getElementById('chart-storico'), {
+    type: 'line',
+    data: {
+      labels: rows.map(r => r.data),
+      datasets: [{ label: `€/${unita}`, data: rows.map(r => r.prezzo_unitario), borderColor: '#3266ad', backgroundColor: 'rgba(50,102,173,0.07)', pointBackgroundColor: pointColors, pointRadius: 5, tension: 0.3, fill: true }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { ticks: { callback: v => '€' + v.toFixed(3) } }, x: { ticks: { maxRotation: 45, autoSkip: true, maxTicksLimit: 8 } } }
+    }
+  });
+}
+
+async function elaboraAI() {
+  const testo = document.getElementById('ai-testo').value.trim();
+  const data = document.getElementById('ai-data').value;
+  const btn = document.getElementById('btn-ai');
+  const msg = document.getElementById('msg-ai');
+  const preview = document.getElementById('ai-preview');
+  if (!testo) { msg.textContent = 'Inserisci del testo.'; msg.className = 'msg err'; return; }
+  btn.disabled = true; btn.textContent = 'Elaborazione...';
+  msg.className = 'msg'; preview.innerHTML = '';
+
+  const prompt = `Sei un assistente che estrae dati strutturati da testo libero per un tracker prezzi supermercati.
+Supermercati noti: ${supermercati.map(s=>s.nome).join(', ')}
+Prodotti noti: ${prodotti.map(p=>p.nome+(p.categoria?' ('+p.categoria+')':'')).join(', ')}
+Data di riferimento: ${data}
+Testo: ${testo}
+
+Restituisci SOLO un array JSON valido (nessun testo prima o dopo, nessun backtick) con oggetti:
+- supermercato: string
+- prodotto: string
+- formato: number
+- unita: string (L, kg, g, pz, ml)
+- prezzo_totale: number
+- tipo: string (Standard, Offerta, Volantino, Sottocosto, Fidelity)
+- note: string o null
+- data: string YYYY-MM-DD`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 1000, messages: [{ role: 'user', content: prompt }] })
+    });
+    const aiData = await resp.json();
+    const text = aiData.content.map(i => i.text || '').join('');
+    const clean = text.replace(/```json|```/g, '').trim();
+    const items = JSON.parse(clean);
+    const colori = { 'Standard':'#3266ad','Offerta':'#3B6D11','Volantino':'#BA7517','Sottocosto':'#A32D2D','Fidelity':'#534AB7' };
+
+    preview.innerHTML = `<div class="section-title" style="margin-bottom:8px;">Trovati ${items.length} prezzi — conferma per inserire</div>` +
+      items.map(it => `<div class="ai-preview-item">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong style="font-size:14px;">${it.prodotto} ${it.formato}${it.unita} · ${it.supermercato}</strong>
+          <span class="badge" style="background:${colori[it.tipo]||'#888'}22;color:${colori[it.tipo]||'#888'}">${it.tipo}</span>
+        </div>
+        <div style="font-size:12px;color:#888;margin-top:2px;">€${it.prezzo_totale} totale · €${(it.prezzo_totale/it.formato).toFixed(3)}/${it.unita}${it.note?' · '+it.note:''}</div>
+      </div>`).join('') +
+      `<button class="btn-primary" style="margin-top:12px;" onclick='inserisciDaAI(${JSON.stringify(items).replace(/'/g,"&#39;")})'>Inserisci tutti nel database</button>`;
+
+    msg.textContent = 'Controlla i dati e conferma.'; msg.className = 'msg ok';
+  } catch(e) { msg.textContent = 'Errore: ' + e.message; msg.className = 'msg err'; }
+  btn.disabled = false; btn.textContent = 'Elabora con AI';
+}
+
+async function inserisciDaAI(items) {
+  const msg = document.getElementById('msg-ai');
+  msg.textContent = 'Inserimento in corso...'; msg.className = 'msg ok';
+  let ok = 0, err = 0;
+  for (const it of items) {
+    try {
+      let sup = supermercati.find(s => s.nome.toLowerCase() === it.supermercato.toLowerCase());
+      if (!sup) {
+        const r = await supa('supermercati', { method: 'POST', headers: { ...headers, 'Prefer': 'return=representation' }, body: JSON.stringify({ nome: it.supermercato }) });
+        sup = Array.isArray(r) ? r[0] : r; supermercati.push(sup);
+      }
+      let prod = prodotti.find(p => p.nome.toLowerCase() === it.prodotto.toLowerCase());
+      if (!prod) {
+        const r = await supa('prodotti', { method: 'POST', headers: { ...headers, 'Prefer': 'return=representation' }, body: JSON.stringify({ nome: it.prodotto }) });
+        prod = Array.isArray(r) ? r[0] : r; prodotti.push(prod);
+      }
+      await supa('prezzi', { method: 'POST', body: JSON.stringify({ data: it.data, supermercato_id: sup.id, prodotto_id: prod.id, formato: it.formato, unita: it.unita, prezzo_unitario: parseFloat((it.prezzo_totale/it.formato).toFixed(4)), tipo: it.tipo, note: it.note||null }) });
+      ok++;
+    } catch(e) { err++; }
+  }
+  msg.textContent = `✓ Inseriti ${ok} prezzi${err?', '+err+' errori':''}.`; msg.className = 'msg ok';
+  await caricaListe();
+  document.getElementById('ai-preview').innerHTML = '';
+}
+
+async function aggiungiSuper() {
+  const nome = document.getElementById('new-super').value.trim();
+  if (!nome) return;
+  try {
+    await supa('supermercati', { method: 'POST', body: JSON.stringify({ nome }) });
+    document.getElementById('new-super').value = '';
+    await caricaListe();
+    showMsg('msg-gestisci', '✓ Supermercato aggiunto!', 'ok');
+  } catch(e) { showMsg('msg-gestisci', 'Errore: ' + e.message, 'err'); }
+}
+
+async function aggiungiProdotto() {
+  const nome = document.getElementById('new-prodotto').value.trim();
+  const categoria = document.getElementById('new-categoria').value.trim();
+  if (!nome) return;
+  try {
+    await supa('prodotti', { method: 'POST', body: JSON.stringify({ nome, categoria: categoria || null }) });
+    document.getElementById('new-prodotto').value = '';
+    document.getElementById('new-categoria').value = '';
+    await caricaListe();
+    showMsg('msg-gestisci', '✓ Prodotto aggiunto!', 'ok');
+  } catch(e) { showMsg('msg-gestisci', 'Errore: ' + e.message, 'err'); }
+}
+
+function showMsg(id, text, type) {
+  const el = document.getElementById(id);
+  el.textContent = text; el.className = 'msg ' + type;
+  setTimeout(() => el.className = 'msg', 3000);
+}
+
+function switchTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'storico') caricaStorico();
+}
+
+init();
+</script>
+</body>
+</html>
